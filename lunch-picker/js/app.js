@@ -147,6 +147,7 @@
       $('locationBar').classList.add('hidden');
       $('locationBar').classList.remove('flex');
       $('locationNotice').classList.add('hidden');
+      $('sourceNotice').classList.add('hidden');
     }
   }
 
@@ -189,9 +190,10 @@
     renderSkeleton(`${menu.name} 파는 곳을 찾는 중…`);
 
     try {
-      const list = await RestaurantService.searchByMenu({ menu, lat: pos.lat, lng: pos.lng, radius: Recommend.MAX_DISTANCE_M });
+      const result = await RestaurantService.searchByMenu({ menu, lat: pos.lat, lng: pos.lng, radius: Recommend.MAX_DISTANCE_M });
       if (state.menu !== menu) return; // 그 사이 다시 뽑기를 눌렀다면 무시
-      const top = Recommend.rankRestaurants(list, pos, { limit: 3 });
+      const top = Recommend.rankRestaurants(result.restaurants, pos, { limit: 3 });
+      renderSourceInfo(result);
       renderRestaurants(top);
     } catch (e) {
       console.error(e);
@@ -202,6 +204,17 @@
         </li>`;
       $('restaurantList').querySelector('.retry').onclick = () => loadRestaurants(pos);
     }
+  }
+
+  /** 데이터 출처 안내: 카카오 실데이터 / 가상 데이터(+대체 사유) */
+  function renderSourceInfo({ source, notice }) {
+    const n = $('sourceNotice');
+    n.textContent = notice || '';
+    n.classList.toggle('hidden', !notice);
+    $('dataFootnote').innerHTML =
+      source === 'kakao'
+        ? '※ 식당 정보: 카카오 로컬 검색. 카카오 API는 평점을 제공하지 않아 <b>평점 3.5 고정값으로 계산</b>되며, 사실상 가까운 순으로 정렬됩니다.'
+        : '※ 현재 식당 정보는 <b>테스트용 가상 데이터</b>이며 실제 매장과 무관합니다.';
   }
 
   function stars(rating) {
@@ -233,7 +246,7 @@
               <h3 class="truncate text-base font-extrabold text-gray-900">${esc(r.name)}</h3>
               ${r.isMock ? '<span class="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-bold text-gray-500">가상</span>' : ''}
             </div>
-            <p class="mt-0.5 truncate text-sm text-gray-600">대표 메뉴 · ${esc(r.signature)} ${r.price ? `<span class="text-gray-400">${won(r.price)}</span>` : ''}</p>
+            <p class="mt-0.5 truncate text-sm text-gray-600">${r.isMock ? '대표 메뉴' : '분류'} · ${esc(r.signature)} ${r.price ? `<span class="text-gray-400">${won(r.price)}</span>` : ''}</p>
             <div class="mt-1.5 flex items-center gap-1.5 text-sm">
               ${typeof r.rating === 'number' ? `${stars(r.rating)}<b class="text-gray-800">${r.rating.toFixed(1)}</b>` : '<span class="text-gray-400">평점 정보 없음</span>'}
               ${r.reviewCount ? `<span class="text-xs text-gray-400">(${r.reviewCount.toLocaleString('ko-KR')})</span>` : ''}
@@ -248,7 +261,7 @@
         </div>
         <a href="${esc(mapUrl(r))}" target="_blank" rel="noopener noreferrer"
            class="mt-3 flex items-center justify-center gap-1 rounded-xl bg-gray-900 py-2.5 text-sm font-bold text-white active:scale-[0.99] transition">
-          🗺️ 지도에서 보기 <span class="font-normal opacity-60">(임시 링크)</span>
+          🗺️ 지도에서 보기 ${r.placeUrl ? '' : '<span class="font-normal opacity-60">(임시 링크)</span>'}
         </a>
       </li>`
       )
