@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>오늘 점심 뭐 먹지? | 내 주변 점심 메뉴 추천</title>
+  <meta name="description" content="상황·날씨·예산별로 점심 메뉴를 뽑고, 내 주변 10분 거리 맛집 TOP 3를 바로 추천받으세요." />
+  <meta name="theme-color" content="#FF7A59" />
+
+  <!-- Tailwind Play CDN: 프로토타입용. 운영 배포 시에는 Tailwind CLI 빌드 CSS로 교체 권장 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#FFF5F1', 100: '#FFE8DF', 200: '#FFCFBE', 300: '#FFAE93',
+              400: '#FF8F6B', 500: '#FF7A59', 600: '#F25C38', 700: '#C9431F',
+            },
+          },
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'Apple SD Gothic Neo', 'Malgun Gothic', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="css/app.css" />
+
+  <!--
+    [AdSense] 승인 후 아래 스크립트를 활성화하세요 (ca-pub-XXXX는 본인 퍼블리셔 ID)
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>
+  -->
+</head>
+
+<body class="bg-white text-gray-800 font-sans antialiased">
+  <div class="mx-auto max-w-xl min-h-screen pb-36">
+
+    <!-- ── 헤더 ── -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-brand-100">
+      <div class="flex items-center justify-between px-4 h-14">
+        <h1 class="flex items-center gap-2 text-lg font-extrabold tracking-tight">
+          <span class="text-2xl">🍽️</span>
+          <span>오늘 점심 <span class="text-brand-500">뭐 먹지?</span></span>
+        </h1>
+        <span id="clock" class="text-xs font-medium text-gray-400"></span>
+      </div>
+    </header>
+
+    <!-- ── [광고 1] 헤더 아래 가로형 배너 ── -->
+    <section class="px-4 pt-3" aria-label="광고">
+      <div class="ad-slot h-[60px] sm:h-[90px]" data-ad="top-banner">
+        <!-- <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-XXXX" data-ad-slot="1111111111" data-ad-format="horizontal" data-full-width-responsive="true"></ins> -->
+        <span>AdSense · 상단 배너 (320×50 / 728×90 반응형)</span>
+      </div>
+    </section>
+
+    <main class="px-4">
+      <!-- ── 1단계: 조건 선택 ── -->
+      <section class="pt-5" aria-labelledby="step1-title">
+        <p class="text-xs font-bold text-brand-500 tracking-wider">STEP 1</p>
+        <h2 id="step1-title" class="text-xl font-extrabold mt-0.5">어떤 점심이 끌리세요?</h2>
+
+        <!-- 카테고리 탭 (가로 스크롤) -->
+        <nav id="categoryTabs" class="no-scrollbar -mx-4 px-4 mt-3 flex gap-2 overflow-x-auto snap-x" role="tablist" aria-label="추천 카테고리"></nav>
+
+        <!-- 세부 옵션 -->
+        <div class="mt-3 rounded-2xl bg-brand-50 p-4">
+          <p id="categoryDesc" class="text-sm text-gray-600"></p>
+          <div id="optionChips" class="mt-3 flex flex-wrap gap-2" role="radiogroup"></div>
+          <p id="candidateCount" class="mt-3 text-xs text-gray-500"></p>
+        </div>
+      </section>
+
+      <!-- ── 룰렛 / 결과 ── -->
+      <section class="pt-5" aria-live="polite">
+        <div class="flip-scene">
+          <div id="flipCard" class="flip-card">
+            <!-- 앞면: 슬롯 -->
+            <div class="flip-face flip-front rounded-3xl bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-lg shadow-brand-200 p-6 flex flex-col items-center justify-center">
+              <p class="text-sm/none opacity-90">오늘의 점심은…</p>
+              <div class="slot-window mt-4">
+                <div id="slotText" class="slot-text">🤔 ?</div>
+              </div>
+              <p id="slotHint" class="mt-4 text-xs opacity-80">아래 버튼을 눌러 메뉴를 뽑아보세요</p>
+            </div>
+            <!-- 뒷면: 결과 -->
+            <div class="flip-face flip-back rounded-3xl bg-white border-2 border-brand-200 shadow-lg shadow-brand-100 p-6 flex flex-col items-center justify-center text-center">
+              <p class="text-xs font-bold text-brand-500 tracking-wider">TODAY'S PICK</p>
+              <div id="resultEmoji" class="text-6xl mt-2">🍲</div>
+              <h3 id="resultName" class="text-3xl font-extrabold mt-2">김치찌개</h3>
+              <p id="resultDesc" class="text-sm text-gray-500 mt-1"></p>
+              <div id="resultMeta" class="mt-3 flex flex-wrap justify-center gap-1.5"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── [광고 2] 결과 ↔ TOP3 사이 인피드 ── -->
+      <section id="infeedAdWrap" class="pt-6 hidden" aria-label="광고">
+        <div class="ad-slot h-[100px]" data-ad="in-feed">
+          <!-- <ins class="adsbygoogle" style="display:block" data-ad-format="fluid" data-ad-layout-key="-XX+XX" data-ad-client="ca-pub-XXXX" data-ad-slot="2222222222"></ins> -->
+          <span>AdSense · 인피드 광고 (fluid)</span>
+        </div>
+      </section>
+
+      <!-- ── 2단계: 주변 식당 ── -->
+      <section id="step2" class="pt-6 hidden" aria-labelledby="step2-title">
+        <p class="text-xs font-bold text-brand-500 tracking-wider">STEP 2</p>
+        <h2 id="step2-title" class="text-xl font-extrabold mt-0.5">
+          근처 <span id="step2Menu" class="text-brand-500"></span> 맛집 TOP 3
+        </h2>
+
+        <!-- 위치 권한 사전 안내 (소프트 프롬프트) -->
+        <div id="locationPrompt" class="mt-3 rounded-2xl border border-brand-200 bg-gradient-to-b from-brand-50 to-white p-5 text-center hidden">
+          <div class="text-4xl">📍</div>
+          <p class="mt-2 font-bold text-gray-900">내 주변 10분 거리 맛집 3곳을 찾아드릴게요!</p>
+          <p class="mt-1 text-sm text-gray-500 leading-relaxed">
+            거리 계산에만 잠깐 사용하고, 위치 정보는 <b class="text-gray-700">저장하거나 전송하지 않아요.</b>
+          </p>
+          <button id="btnAllowLocation" class="mt-4 w-full rounded-xl bg-brand-500 py-3.5 font-bold text-white active:scale-[0.98] transition">
+            내 위치로 맛집 찾기
+          </button>
+          <button id="btnSkipLocation" class="mt-2 w-full rounded-xl py-2.5 text-sm font-medium text-gray-500 hover:bg-gray-50">
+            위치 없이 서울시청 기준으로 볼게요
+          </button>
+        </div>
+
+        <!-- 위치 상태 -->
+        <div id="locationBar" class="mt-3 hidden items-center justify-between gap-2 rounded-xl bg-gray-50 px-3 py-2 text-xs text-gray-600">
+          <span id="locationLabel" class="truncate"></span>
+          <button id="btnRelocate" class="shrink-0 font-semibold text-brand-600 underline underline-offset-2">위치 다시 찾기</button>
+        </div>
+        <p id="locationNotice" class="mt-2 hidden text-xs text-amber-700 bg-amber-50 rounded-lg px-3 py-2"></p>
+
+        <!-- 결과 리스트 -->
+        <ol id="restaurantList" class="mt-3 space-y-3"></ol>
+
+        <p class="mt-3 text-[11px] leading-relaxed text-gray-400">
+          추천 점수 = 평점×20 − 거리(m)÷25 · 도보 시간은 직선거리 기준(분속 67m) 추정치입니다.<br />
+          ※ 현재 식당 정보는 <b>테스트용 가상 데이터</b>이며 실제 매장과 무관합니다.
+        </p>
+      </section>
+
+      <!-- ── 최근 뽑은 메뉴 (재방문 유도) ── -->
+      <section id="historyWrap" class="pt-6 hidden">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-gray-700">🕘 최근 뽑은 메뉴</h2>
+          <button id="btnClearHistory" class="text-xs text-gray-400 underline underline-offset-2">지우기</button>
+        </div>
+        <ul id="historyList" class="mt-2 flex flex-wrap gap-2"></ul>
+      </section>
+    </main>
+
+    <!-- ── [광고 3] 최하단 배너 ── -->
+    <section class="px-4 pt-8" aria-label="광고">
+      <div class="ad-slot h-[250px]" data-ad="bottom-banner">
+        <!-- <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-XXXX" data-ad-slot="3333333333" data-ad-format="auto" data-full-width-responsive="true"></ins> -->
+        <span>AdSense · 하단 배너 (반응형 / 300×250)</span>
+      </div>
+    </section>
+
+    <footer class="px-4 pt-6 pb-4 text-center text-[11px] text-gray-400 leading-relaxed">
+      <p>© 2026 오늘 점심 뭐 먹지? · MVP 프로토타입</p>
+      <p>위치 정보는 브라우저 안에서 거리 계산에만 사용되며 서버로 전송되지 않습니다.</p>
+    </footer>
+  </div>
+
+  <!-- ── 하단 고정 액션 바 (한 손 조작) ── -->
+  <div class="fixed inset-x-0 bottom-0 z-40 bg-white/95 backdrop-blur border-t border-gray-100 pb-[env(safe-area-inset-bottom)]">
+    <div class="mx-auto max-w-xl flex gap-2 px-4 py-3">
+      <button id="btnReset" class="shrink-0 rounded-2xl border border-gray-200 px-4 font-semibold text-gray-600 active:bg-gray-50" aria-label="조건 초기화">
+        <span class="block text-lg leading-none">↺</span>
+        <span class="block text-[11px] mt-0.5">초기화</span>
+      </button>
+      <button id="btnDraw" class="flex-1 rounded-2xl bg-brand-500 py-4 text-lg font-extrabold text-white shadow-lg shadow-brand-200 active:scale-[0.98] transition disabled:opacity-60 disabled:active:scale-100">
+        🎰 점심 메뉴 뽑기
+      </button>
+    </div>
+  </div>
+
+  <!-- 데이터 → 서비스 → 로직 → UI 순으로 로드 -->
+  <script src="js/data/menus.js"></script>
+  <script src="js/data/mockRestaurants.js"></script>
+  <script src="js/services/restaurantService.js"></script>
+  <script src="js/services/locationService.js"></script>
+  <script src="js/core/recommend.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+/* 가로 스크롤 탭 스크롤바 숨김 */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* 광고 플레이스홀더 */
+.ad-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: repeating-linear-gradient(45deg, #f3f4f6, #f3f4f6 10px, #eceef1 10px, #eceef1 20px);
+  border: 1px dashed #d1d5db;
+  color: #9ca3af;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-align: center;
+  padding: 0 8px;
+}
+
+/* 카테고리 탭 */
+.tab-btn {
+  scroll-snap-align: start;
+  white-space: nowrap;
+  border-radius: 9999px;
+  padding: 0.55rem 0.95rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  border: 1px solid #f1f1f1;
+  background: #fff;
+  color: #4b5563;
+  transition: all 0.15s ease;
+}
+.tab-btn[aria-selected='true'] {
+  background: #ff7a59;
+  border-color: #ff7a59;
+  color: #fff;
+  box-shadow: 0 6px 14px -6px rgba(255, 122, 89, 0.7);
+}
+
+/* 옵션 칩 */
+.chip {
+  border-radius: 9999px;
+  padding: 0.5rem 0.85rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  background: #fff;
+  border: 1px solid #ffcfbe;
+  color: #c9431f;
+  transition: all 0.15s ease;
+}
+.chip[aria-checked='true'] {
+  background: #c9431f;
+  border-color: #c9431f;
+  color: #fff;
+}
+
+/* ── 카드 플립 ── */
+.flip-scene { perspective: 1200px; }
+.flip-card {
+  position: relative;
+  height: 260px;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.flip-card.is-flipped { transform: rotateY(180deg); }
+.flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.flip-back { transform: rotateY(180deg); }
+
+/* ── 슬롯 머신 ── */
+.slot-window {
+  width: 100%;
+  max-width: 280px;
+  height: 88px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.slot-text {
+  font-size: 1.9rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.slot-text.tick { animation: slot-tick 0.09s linear; }
+@keyframes slot-tick {
+  from { transform: translateY(-40%); opacity: 0.3; filter: blur(1px); }
+  to   { transform: translateY(0); opacity: 1; filter: blur(0); }
+}
+.shake { animation: shake 0.4s ease; }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+/* 식당 카드 등장 */
+.fade-up { animation: fade-up 0.45s ease both; }
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 스켈레톤 */
+.skeleton {
+  background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 37%, #f3f4f6 63%);
+  background-size: 400% 100%;
+  animation: skeleton 1.2s ease infinite;
+}
+@keyframes skeleton {
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0 50%; }
+}
+
+/* 접근성: 움직임 줄이기 */
+@media (prefers-reduced-motion: reduce) {
+  .flip-card { transition-duration: 0.01s; }
+  .slot-text.tick, .fade-up, .shake, .skeleton { animation: none; }
+}
